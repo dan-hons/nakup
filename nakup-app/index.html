@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Nákupní checklist – Jídelníček</title>
+<meta name="theme-color" content="#0f1115" id="meta-theme">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nákup">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1d212b; --line:#272c38;
+    --txt:#e7ebf3; --muted:#9aa3b2; --chip:#11141b; --headerbg:rgba(15,17,21,.96);
+    --accent:#4ade80; --accent2:#38bdf8; --warn:#fbbf24;
+    --c-snidane:#fbbf24; --c-svacina:#38bdf8; --c-obed:#f87171; --c-vecere:#a78bfa;
+    --c-fav:#2dd4bf;
+    --radius:14px;
+  }
+  [data-theme="light"]{
+    --bg:#eef1f7; --panel:#ffffff; --panel2:#f3f5fa; --line:#dde2ec;
+    --txt:#1a2230; --muted:#5c6573; --chip:#eef2f8; --headerbg:rgba(255,255,255,.96);
+    --accent:#16a34a; --accent2:#0284c7; --warn:#b45309;
+    --c-snidane:#d97706; --c-svacina:#0284c7; --c-obed:#dc2626; --c-vecere:#7c3aed;
+    --c-fav:#0d9488;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--txt); line-height:1.4; -webkit-font-smoothing:antialiased;
+    transition:background .2s,color .2s;
+  }
+  a{color:var(--accent2)}
+  .wrap{max-width:1200px;margin:0 auto;padding:16px}
+
+  header.top{
+    position:sticky;top:0;z-index:20;background:var(--headerbg);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 16px;
+    padding-top:max(12px,env(safe-area-inset-top));
+  }
+  .top .wrap{padding:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+  .top h1 small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .top .stats{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;
+    padding:5px 11px;font-size:12px;color:var(--muted);white-space:nowrap}
+  .chip b{color:var(--txt)}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);color:#06210f;border-color:var(--accent);font-weight:700}
+  [data-theme="light"] .btn.primary{color:#fff}
+  .iconbtn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;width:36px;height:34px;font-size:16px;cursor:pointer;transition:.15s}
+  .iconbtn:hover{border-color:var(--accent)}
+
+  .tabs{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .tab{background:var(--panel);border:1px solid var(--line);border-radius:11px;
+    padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;color:var(--muted)}
+  .tab.active{background:var(--panel2);color:var(--txt);border-color:var(--accent)}
+
+  .layout{display:grid;grid-template-columns:1fr;gap:18px;margin-top:16px}
+  @media(min-width:980px){.layout{grid-template-columns:1.45fr 1fr;align-items:start}}
+
+  /* ---- katalog / rychlý výběr ---- */
+  .cat{margin-bottom:18px}
+  .cat-head{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:15px;font-weight:700}
+  .cat-head .dot{width:11px;height:11px;border-radius:50%}
+  .cat-head .cnt{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500}
+  .meals{display:grid;grid-template-columns:1fr;gap:9px}
+  @media(min-width:560px){.meals{grid-template-columns:1fr 1fr}}
+
+  .meal{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:11px 12px;cursor:pointer;transition:.15s;position:relative;overflow:hidden;
+    display:flex;flex-direction:column;gap:7px}
+  .meal::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
+    background:var(--mc,var(--line));opacity:.55;transition:.15s}
+  .meal:hover{border-color:var(--accent)}
+  .meal.on{border-color:var(--mc);background:var(--panel2)}
+  .meal.on::before{opacity:1;width:5px}
+  .meal-top{display:flex;align-items:flex-start;gap:9px}
+  .cb{width:21px;height:21px;border-radius:7px;border:2px solid var(--line);flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;margin-top:1px;transition:.15s;
+    font-size:13px;color:#06210f;font-weight:900}
+  .meal.on .cb{background:var(--mc);border-color:var(--mc)}
+  .meal .nm{font-weight:650;font-size:14px;flex:1}
+  .meal .nm small{display:block;color:var(--muted);font-weight:500;font-size:11px;margin-top:2px}
+  .ings{font-size:12px;color:var(--muted);line-height:1.45}
+  .notes-line{font-size:11px;color:var(--warn);opacity:.9}
+  .sub-row{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+  .sub-row select{background:var(--chip);color:var(--txt);border:1px solid var(--line);
+    border-radius:7px;padding:3px 6px;font-size:12px;max-width:100%}
+  .macros{display:flex;gap:5px;flex-wrap:wrap}
+  .mac{font-size:10.5px;background:var(--chip);border:1px solid var(--line);border-radius:6px;
+    padding:2px 6px;color:var(--muted)}
+  .mac b{color:var(--txt)}
+  .stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;
+    overflow:hidden;align-self:flex-start;background:var(--chip)}
+  .meal.on .stepper{border-color:var(--mc)}
+  .stepper button{background:none;border:none;color:var(--txt);width:30px;height:28px;
+    font-size:16px;cursor:pointer;line-height:1}
+  .stepper .q{min-width:34px;text-align:center;font-size:13px;font-weight:700}
+
+  /* oblíbené */
+  .meal.fav .meal-top{align-items:center}
+  .favx{margin-left:auto;background:none;border:none;color:var(--muted);font-size:18px;
+    line-height:1;cursor:pointer;padding:2px 4px;border-radius:6px;flex:0 0 auto}
+  .favx:hover{color:var(--c-obed);background:var(--chip)}
+  .fav-add{display:flex;gap:8px;margin-top:10px}
+  .fav-add input{flex:1;background:var(--chip);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:9px 12px;font-size:13.5px;outline:none}
+  .fav-add input:focus{border-color:var(--c-fav)}
+  .fav-add .btn.primary{background:var(--c-fav);border-color:var(--c-fav)}
+
+  /* ---- týdenní plán ---- */
+  .plan-tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .day{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:11px 12px;margin-bottom:10px}
+  .day-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .day-h .dname{font-weight:700;font-size:14px}
+  .day-h .dk{margin-left:auto;font-size:12px;color:var(--muted)}
+  .day-h .dk b{color:var(--txt)}
+  .day-h .dk.ok b{color:var(--accent)}
+  .day-h .dk.off b{color:var(--warn)}
+  .day-h .roll{background:var(--chip);border:1px solid var(--line);border-radius:8px;
+    cursor:pointer;font-size:14px;padding:3px 8px}
+  .slot{display:flex;align-items:center;gap:8px;margin:5px 0}
+  .slot .sdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .slot select{flex:1;background:var(--chip);color:var(--txt);border:1px solid var(--line);
+    border-radius:8px;padding:7px 9px;font-size:13px;max-width:100%}
+
+  /* ---- nákupní seznam ---- */
+  .shop{position:sticky;top:74px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .panel h2{margin:0 0 4px;font-size:16px}
+  .panel .sub{color:var(--muted);font-size:12px;margin-bottom:10px}
+  .export-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .export-row .btn{font-size:12px;padding:6px 10px}
+  .progress{height:7px;background:var(--chip);border-radius:999px;overflow:hidden;margin:4px 0 14px}
+  .progress > i{display:block;height:100%;background:var(--accent);width:0;transition:.3s}
+
+  .dept{margin-bottom:12px}
+  .dept-h{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px}
+  .dept-h .ic{font-size:14px}
+  .item{display:flex;align-items:center;gap:9px;padding:6px 7px;border-radius:8px}
+  .item:hover{background:var(--panel2)}
+  .item .box{width:18px;height:18px;border:2px solid var(--line);border-radius:6px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:#06210f;font-weight:900;cursor:pointer}
+  .item.done .box{background:var(--accent);border-color:var(--accent)}
+  .item .lbl{flex:1;font-size:13.5px;cursor:pointer}
+  .item.done .lbl{text-decoration:line-through;color:var(--muted)}
+  .item .amt{font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap}
+  .item.done .amt{color:var(--muted)}
+  .item .home{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;
+    opacity:.55;padding:2px;border-radius:6px;flex:0 0 auto}
+  .item .home:hover{opacity:1;color:var(--accent2)}
+
+  .pantry-box{margin-top:6px;border-top:1px dashed var(--line);padding-top:10px}
+  .pantry-box .ph{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;cursor:pointer;
+    text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:6px}
+  .pantry-box .item .amt{color:var(--muted)}
+
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:24px 8px}
+  .notes-box{margin-top:6px;border-top:1px dashed var(--line);padding-top:12px}
+  .notes-box .nh{font-size:12px;font-weight:700;color:var(--warn);margin-bottom:6px;
+    text-transform:uppercase;letter-spacing:.5px}
+  .nrow{font-size:12.5px;color:var(--txt);padding:4px 0;border-bottom:1px solid var(--line)}
+  .nrow:last-child{border:none}
+  .nrow b{color:var(--warn)}
+  .foot{color:var(--muted);font-size:11px;text-align:center;margin:24px 0 8px;line-height:1.6}
+  .hidden{display:none!important}
+
+  /* ---- tisk / PDF ---- */
+  @media print{
+    header.top,.tabs,#left-col,.export-row,.progress,.foot,.item .home,.pantry-box .ph{display:none!important}
+    body{background:#fff;color:#000}
+    .wrap{max-width:none}
+    .layout{display:block}
+    .shop{position:static}
+    .panel{border:none;padding:0}
+    .panel h2{font-size:20px}
+    .dept-h{color:#000;border-bottom:1px solid #999;padding-bottom:3px}
+    .item{break-inside:avoid}
+    .item .box{border-color:#000;background:#fff!important}
+    .item .lbl,.item .amt{color:#000!important;text-decoration:none!important}
+    .nrow,.nrow b{color:#000}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>🛒 Nákupní checklist <small>Jídelníček na míru · cíl 2715 kcal/den</small></h1>
+    <div class="stats">
+      <span class="chip"><b id="st-meals">0</b> porcí</span>
+      <span class="chip"><b id="st-items">0</b> položek</span>
+      <span class="chip"><b id="st-kcal">0</b> kcal</span>
+      <button class="iconbtn" id="theme-btn" title="Světlý / tmavý režim">🌙</button>
+      <button class="btn" id="reset">Vymazat</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <div class="tab active" data-tab="quick">⚡ Rychlý výběr</div>
+    <div class="tab" data-tab="plan">📅 Týdenní plán</div>
+  </div>
+
+  <div class="layout">
+    <div id="left-col">
+      <div id="quick-view"></div>
+      <div id="plan-view" class="hidden"></div>
+    </div>
+
+    <div class="shop">
+      <div class="panel">
+        <h2>Co nakoupit</h2>
+        <div class="sub" id="shop-sub">Vyber jídla a nastav počet porcí.</div>
+        <div class="export-row">
+          <button class="btn" id="ex-copy">📋 Kopírovat</button>
+          <button class="btn" id="ex-share">📤 Sdílet</button>
+          <button class="btn" id="ex-pdf">🖨 PDF / Tisk</button>
+        </div>
+        <div class="progress"><i id="prog"></i></div>
+        <div id="shop-list"></div>
+        <div id="pantry-out"></div>
+        <div id="notes-out"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Přílohy a maso jsou vážené v syrovém stavu. Věci „dle výběru" najdeš v sekci <b>Nezapomeň</b>.<br>
+    Vše se ukládá v prohlížeči. Aktualizace jídelníčku = stačí přepsat pole <code>MEALS</code> ve zdrojovém kódu.
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   DATA JÍDELNÍČKU  —  TOHLE JE JEDINÉ, CO MĚNÍŠ PŘI ZMĚNĚ JÍDELNÍČKU
+   ----------------------------------------------------------------------------
+   Každé jídlo:
+     { cat, name, sub?, kcal,p,c,f,
+       ing:[ [název, množství, jednotka, oddělení], ... ],
+       notes?:[ "věc dle výběru", ... ],
+       alt?:{ i:<index suroviny v ing>, opts:[ [název,množství,jedn,odděl], ...alternativy ] } }
+
+   - jednotka: "g" | "ml" | "ks"
+   - oddělení: "maso" | "mlecne" | "pecivo" | "ovoce" | "ostatni"
+   - Suroviny se SČÍTAJÍ, jen když mají STEJNÝ název i jednotku.
+   - V kategorii musí být názvy jídel unikátní (podle nich se jídlo pozná).
+   - alt = náhrada: opts[0] je výchozí (= ing[i]), další jsou alternativy do přepínače.
+   ========================================================================== */
+
+const DEPTS = {
+  maso:    {label:"Maso & ryby",        ic:"🥩", order:1},
+  mlecne:  {label:"Mléčné & vejce",     ic:"🧀", order:2},
+  pecivo:  {label:"Pečivo",             ic:"🍞", order:3},
+  ovoce:   {label:"Ovoce & zelenina",   ic:"🍎", order:4},
+  ostatni: {label:"Přílohy & trvanlivé",ic:"🍚", order:5},
+  oblibene:{label:"Nápoje & oblíbené",  ic:"🥤", order:6},
+};
+const CATS = ["Snídaně","Dopolední svačina","Oběd","Večeře"];
+const CAT_VARCLASS = {"Snídaně":"snidane","Dopolední svačina":"svacina","Oběd":"obed","Večeře":"vecere"};
+const KCAL_TARGET = 2715;
+
+const MEALS = [
+  /* ---------- SNÍDANĚ ---------- */
+  {cat:"Snídaně", name:"Rýžová kaše", kcal:778,p:49,c:125,f:7, ing:[
+    ["Rýžová kaše (instant)",130,"g","ostatni"],["Protein (prášek)",40,"g","ostatni"],
+    ["Mražené ovoce (lesní)",50,"g","ovoce"],["Müsli",30,"g","ostatni"]]},
+  {cat:"Snídaně", name:"Kaše z vloček", sub:"rýžové/ovesné vločky", kcal:734,p:52,c:94,f:15, ing:[
+    ["Rýžové vločky",120,"g","ostatni"],["Mléko (polotučné)",200,"ml","mlecne"],
+    ["Protein (prášek)",40,"g","ostatni"],["Mražené ovoce (lesní)",100,"g","ovoce"]],
+    alt:{i:0, opts:[["Rýžové vločky",120,"g","ostatni"],["Ovesné vločky",120,"g","ostatni"]]}},
+  {cat:"Snídaně", name:"Protein pudding", kcal:765,p:69,c:72,f:23, ing:[
+    ["Proteinový pudink",200,"g","mlecne"],["Tvaroh tučný",250,"g","mlecne"],
+    ["Müsli",50,"g","ostatni"],["Banán",90,"g","ovoce"]]},
+  {cat:"Snídaně", name:"Tvaroh s ovocem", kcal:778,p:46,c:72,f:10, ing:[
+    ["Tvaroh polotučný",250,"g","mlecne"],["Cereálie (medové kroužky)",80,"g","ostatni"],
+    ["Řecký jogurt",280,"g","mlecne"],["Banán",90,"g","ovoce"],["Mražené ovoce (lesní)",50,"g","ovoce"]]},
+  {cat:"Snídaně", name:"Toast", kcal:789,p:50,c:74,f:34, ing:[
+    ["Toastový chléb",100,"g","pecivo"],["Šunka",100,"g","maso"],
+    ["Sýr",100,"g","mlecne"],["Hroznové víno",150,"g","ovoce"]]},
+  {cat:"Snídaně", name:"Pečivo se přílohou", kcal:737,p:59,c:72,f:21, ing:[
+    ["Šunka",100,"g","maso"],["Mozzarella light",200,"g","mlecne"],
+    ["Celozrnné pečivo",120,"g","pecivo"]], notes:["zelenina dle výběru 100g"]},
+  {cat:"Snídaně", name:"Palačinky", sub:"protein. s cottage", kcal:780,p:52,c:75,f:18, ing:[
+    ["Ovesné vločky",70,"g","ostatni"],["Protein (prášek)",40,"g","ostatni"],
+    ["Mandlové mléko",150,"ml","mlecne"],["Vejce",1,"ks","mlecne"],
+    ["Cottage",150,"g","mlecne"],["Mražené ovoce (lesní)",70,"g","ovoce"]],
+    notes:["kokosový olej na smažení","špetka skořice + vanilkového extraktu"]},
+  {cat:"Snídaně", name:"Wrap", sub:"vaječný s kuřecím", kcal:800,p:55,c:20,f:50, ing:[
+    ["Vejce",3,"ks","mlecne"],["Kuřecí prsa",150,"g","maso"],
+    ["Avokádo",40,"g","ovoce"],["Sýr",50,"g","mlecne"]],
+    notes:["1 hrst baby špenátu","10 ml olivového oleje","1 lžíce řeckého jogurtu"]},
+
+  /* ---------- DOPOLEDNÍ SVAČINA ---------- */
+  {cat:"Dopolední svačina", name:"Rýžová kaše", kcal:509,p:53,c:48,f:11, ing:[
+    ["Rýžové vločky",50,"g","ostatni"],["Protein (prášek)",30,"g","ostatni"],
+    ["Arašídové máslo",10,"g","ostatni"],["Ovoce (dle výběru)",100,"g","ovoce"]]},
+  {cat:"Dopolední svačina", name:"Jednoduchá svačina", kcal:423,p:44,c:37,f:14, ing:[
+    ["Proteinový pudink",200,"g","mlecne"],["Tvaroh odtučněný",250,"g","mlecne"],["Müsli",40,"g","ostatni"]],
+    alt:{i:0, opts:[["Proteinový pudink",200,"g","mlecne"],["Olma jogurt",200,"g","mlecne"]]}},
+  {cat:"Dopolední svačina", name:"Shake", kcal:477,p:47,c:33,f:16, ing:[
+    ["Protein (prášek)",30,"g","ostatni"],["Mražené ovoce (lesní)",100,"g","ovoce"],
+    ["Mléko (polotučné)",500,"ml","mlecne"],["Tvaroh polotučný",125,"g","mlecne"]]},
+  {cat:"Dopolední svačina", name:"Tortilla", kcal:447,p:32,c:55,f:10, ing:[
+    ["Tortilla",40,"g","pecivo"],["Kuřecí prsa",100,"g","maso"],["Sýr",50,"g","mlecne"]], notes:["ovoce"]},
+  {cat:"Dopolední svačina", name:"Dezert", kcal:488,p:37,c:55,f:12, ing:[
+    ["High-protein jogurt. nápoj (300ml)",1,"ks","mlecne"],["Raw bar tyčinka",1,"ks","ostatni"]]},
+  {cat:"Dopolední svačina", name:"Toasty", kcal:439,p:40,c:33,f:13, ing:[
+    ["Toastový chléb",75,"g","pecivo"],["Šunka",100,"g","maso"],["Sýr",70,"g","mlecne"]]},
+  {cat:"Dopolední svačina", name:"Bageta", kcal:541,p:31,c:48,f:24, ing:[
+    ["Bageta",70,"g","pecivo"],["Hermelín",60,"g","mlecne"],
+    ["Cottage",100,"g","mlecne"],["Ovoce (dle výběru)",100,"g","ovoce"]]},
+  {cat:"Dopolední svačina", name:"Shake 2", kcal:423,p:44,c:37,f:11, ing:[
+    ["Mléko (polotučné)",500,"ml","mlecne"],["Protein (prášek)",60,"g","ostatni"],["Banán",100,"g","ovoce"]]},
+  {cat:"Dopolední svačina", name:"Avokádo toast", kcal:548,p:61,c:49,f:10, ing:[
+    ["Celozrnné pečivo",70,"g","pecivo"],["Vejce",2,"ks","mlecne"],
+    ["Avokádo",50,"g","ovoce"],["Šunka",100,"g","maso"]], notes:["zelenina dle výběru"]},
+  {cat:"Dopolední svačina", name:"Jablečné toasty", kcal:423,p:40,c:43,f:21, ing:[
+    ["Toastový chléb",50,"g","pecivo"],["Jablko",75,"g","ovoce"],["Máslo",5,"g","mlecne"],
+    ["Tvaroh odtučněný",125,"g","mlecne"],["Protein (prášek)",30,"g","ostatni"]],
+    notes:["skořice","citronová šťáva (nemusí být)"]},
+
+  /* ---------- OBĚD ---------- */
+  {cat:"Oběd", name:"Kuřecí plus rýže", kcal:882,p:69,c:92,f:28, ing:[
+    ["Kuřecí prsa",300,"g","maso"],["Rýže (syrová)",130,"g","ostatni"],["Hroznové víno",150,"g","ovoce"]],
+    alt:{i:0, opts:[["Kuřecí prsa",300,"g","maso"],["Krůtí prsa",300,"g","maso"]]}},
+  {cat:"Oběd", name:"Kuře na paprice", kcal:844,p:77,c:89,f:16, ing:[
+    ["Kuřecí prsa",250,"g","maso"],["Žervé",30,"g","mlecne"],["Mléko nízkotučné",20,"ml","mlecne"],
+    ["Žitná mouka",10,"g","ostatni"],["Knedlík",200,"g","ostatni"]],
+    notes:["kuřecí vývar 100 ml","paprika mletá 5g, sůl"]},
+  {cat:"Oběd", name:"Rizoto", kcal:829,p:74,c:84,f:17, ing:[
+    ["Kuřecí prsa",200,"g","maso"],["Rýže (syrová)",120,"g","ostatni"],
+    ["Hrášek",40,"g","ostatni"],["Kukuřice",40,"g","ostatni"]]},
+  {cat:"Oběd", name:"Steak", kcal:865,p:63,c:97,f:22, ing:[
+    ["Hovězí steak (libový)",250,"g","maso"],["Brambory / bram. kaše",300,"g","ostatni"],
+    ["Máslo",10,"g","mlecne"],["Ovoce (dle výběru)",200,"g","ovoce"]]},
+  {cat:"Oběd", name:"Croissanty", kcal:839,p:78,c:99,f:14, ing:[
+    ["Croissant máslový",140,"g","pecivo"],["Tvaroh odtučněný",250,"g","mlecne"],
+    ["Protein (prášek)",50,"g","ostatni"],["Banán",110,"g","ovoce"]]},
+  {cat:"Oběd", name:"Burger", kcal:851,p:59,c:92,f:25, ing:[
+    ["Kaiserka (cereální)",180,"g","pecivo"],["Mleté hovězí",150,"g","maso"],["Sýr",60,"g","mlecne"]],
+    notes:["kečup cca 40g","zelenina dle výběru"]},
+  {cat:"Oběd", name:"Tortilla s kuřecím", kcal:860,p:51,c:100,f:26, ing:[
+    ["Tortilla",180,"g","pecivo"],["Sýr",40,"g","mlecne"],["Kuřecí prsa",150,"g","maso"]],
+    notes:["kečup","zelenina dle výběru"]},
+  {cat:"Oběd", name:"Stripsy", kcal:881,p:81,c:125,f:5, ing:[
+    ["Kuřecí prsa",250,"g","maso"],["Kukuřičná strouhanka",130,"g","ostatni"],["Selský jogurt 3,8%",200,"g","mlecne"]]},
+  {cat:"Oběd", name:"Bowl", sub:"buddha bowl s quinoou", kcal:820,p:55,c:51,f:40, ing:[
+    ["Kuřecí prsa",200,"g","maso"],["Quinoa",80,"g","ostatni"],["Avokádo",50,"g","ovoce"]],
+    notes:["hrst špenátu","½ okurky","1 mrkev","šťáva z ½ citronu","1 lžíce sójové omáčky","humus"]},
+  {cat:"Oběd", name:"Stir-fry", sub:"hovězí s rýží", kcal:900,p:50,c:80,f:40, ing:[
+    ["Hovězí (na stir-fry)",150,"g","maso"],["Rýže (vařená)",150,"g","ostatni"],["Ořechy",50,"g","ostatni"]],
+    notes:["½ červené papriky","½ brokolice","1 mrkev","1 jarní cibulka","2 lžíce sójové omáčky","1 lžička sezamového oleje","1 lžíce olivového oleje"]},
+  {cat:"Oběd", name:"Těstoviny", sub:"zapékané", kcal:900,p:60,c:60,f:45, ing:[
+    ["Těstoviny",200,"g","ostatni"],["Šunka",100,"g","maso"],["Eidam",80,"g","mlecne"],
+    ["Smetana ke šlehání",50,"ml","mlecne"],["Parmazán",15,"g","mlecne"]], notes:["sůl, pepř"]},
+
+  /* ---------- VEČEŘE (menší porce) ---------- */
+  {cat:"Večeře", name:"Kuřecí plus rýže", kcal:490,p:55,c:85,f:4, ing:[
+    ["Kuřecí prsa",200,"g","maso"],["Rýže (syrová)",90,"g","ostatni"],["Hroznové víno",100,"g","ovoce"]],
+    alt:{i:0, opts:[["Kuřecí prsa",200,"g","maso"],["Krůtí prsa",200,"g","maso"]]}},
+  {cat:"Večeře", name:"Kuře na paprice", kcal:433,p:34,c:53,f:12, ing:[
+    ["Kuřecí prsa",150,"g","maso"],["Žervé",20,"g","mlecne"],["Mléko nízkotučné",15,"ml","mlecne"],
+    ["Žitná mouka",5,"g","ostatni"],["Knedlík",100,"g","ostatni"]],
+    notes:["kuřecí vývar 80 ml","paprika mletá 3g, sůl"]},
+  {cat:"Večeře", name:"Rizoto", kcal:444,p:33,c:52,f:8, ing:[
+    ["Vepřové libové maso",150,"g","maso"],["Rýže (syrová)",50,"g","ostatni"],
+    ["Hrášek",30,"g","ostatni"],["Kukuřice",30,"g","ostatni"]]},
+  {cat:"Večeře", name:"Steak", kcal:465,p:32,c:50,f:12, ing:[
+    ["Hovězí steak (libový)",120,"g","maso"],["Brambory / bram. kaše",150,"g","ostatni"],
+    ["Máslo",5,"g","mlecne"],["Ovoce (dle výběru)",100,"g","ovoce"]]},
+  {cat:"Večeře", name:"Croissanty", kcal:439,p:40,c:54,f:9, ing:[
+    ["Croissant máslový",60,"g","pecivo"],["Tvaroh odtučněný",100,"g","mlecne"],
+    ["Protein (prášek)",20,"g","ostatni"],["Banán",100,"g","ovoce"]]},
+  {cat:"Večeře", name:"Burger", kcal:441,p:32,c:44,f:15, ing:[
+    ["Kaiserka (cereální)",60,"g","pecivo"],["Mleté hovězí",80,"g","maso"],["Sýr",20,"g","mlecne"]],
+    notes:["kečup cca 20g","zelenina dle výběru"]},
+  {cat:"Večeře", name:"Tortilla s kuřecím", kcal:529,p:35,c:46,f:16, ing:[
+    ["Tortilla",60,"g","pecivo"],["Sýr",30,"g","mlecne"],["Kuřecí prsa",150,"g","maso"]],
+    notes:["kečup","zelenina dle výběru"]},
+  {cat:"Večeře", name:"Stripsy", kcal:424,p:37,c:48,f:10, ing:[
+    ["Kuřecí prsa",120,"g","maso"],["Kukuřičná strouhanka",60,"g","ostatni"],["Selský jogurt 3,8%",70,"g","mlecne"]]},
+  {cat:"Večeře", name:"Bowl", sub:"buddha bowl s quinoou", kcal:424,p:28,c:35,f:12, ing:[
+    ["Kuřecí prsa",100,"g","maso"],["Quinoa",40,"g","ostatni"],["Avokádo",25,"g","ovoce"]],
+    notes:["hrst špenátu","½ okurky","1 mrkev","šťáva z ½ citronu","1 lžička sójové omáčky"]},
+  {cat:"Večeře", name:"Stir-fry", sub:"hovězí s rýží", kcal:400,p:30,c:38,f:12, ing:[
+    ["Hovězí (na stir-fry)",100,"g","maso"],["Rýže (vařená)",80,"g","ostatni"],["Ořechy",20,"g","ostatni"]],
+    notes:["½ červené papriky","½ brokolice","1 mrkev","1 jarní cibulka","1 lžíce sójové omáčky","1 lžička sezamového oleje"]},
+  {cat:"Večeře", name:"Těstoviny", sub:"zapékané", kcal:500,p:30,c:30,f:22, ing:[
+    ["Těstoviny",50,"g","ostatni"],["Šunka",50,"g","maso"],["Eidam",40,"g","mlecne"],
+    ["Smetana ke šlehání",25,"ml","mlecne"],["Parmazán",5,"g","mlecne"]], notes:["sůl, pepř"]},
+  {cat:"Večeře", name:"Obložené pečivo", kcal:500,p:30,c:45,f:20, ing:[
+    ["Celozrnné pečivo",50,"g","pecivo"],["Mozzarella light",60,"g","mlecne"],
+    ["Šunka",50,"g","maso"],["Ovoce (dle výběru)",100,"g","ovoce"],["Arašídy",10,"g","ostatni"]],
+    alt:{i:2, opts:[["Šunka",50,"g","maso"],["Cottage",50,"g","mlecne"]]}},
+];
+
+/* běžná balení – pro hint „kup X balení" */
+const PACKS = {
+  "Mléko (polotučné)|ml":{size:1000,u:"l"},
+  "Mléko nízkotučné|ml":{size:1000,u:"l"},
+  "Mandlové mléko|ml":{size:1000,u:"l"},
+};
+
+const DEFAULT_FAVS = ["White Monster","Pepsi Zero"];
+const DNI = ["Pondělí","Úterý","Středa","Čtvrtek","Pátek","Sobota","Neděle"];
+
+/* ============================================================================
+   STAV  (ukládá se do localStorage)
+   ========================================================================== */
+const STORE = "nakup_v2";
+const defState = ()=>({
+  quick:{}, plan:Array.from({length:7},()=>["","","",""]),
+  favs:DEFAULT_FAVS.slice(), subs:{}, pantry:{}, bought:{},
+  theme:"dark", tab:"quick"
+});
+let app = loadApp();
+function loadApp(){
+  try{ const s = JSON.parse(localStorage.getItem(STORE)); if(!s) return defState();
+    return Object.assign(defState(), s); }catch(e){ return defState(); }
+}
+function save(){ localStorage.setItem(STORE, JSON.stringify(app)); }
+
+/* lookup jídel */
+const mealByKey = {};
+const mealsByCat = {}; CATS.forEach(c=>mealsByCat[c]=[]);
+MEALS.forEach(m=>{ mealByKey[m.cat+"|"+m.name]=m; mealsByCat[m.cat].push(m); });
+function mkey(m){ return m.cat+"|"+m.name; }
+function getMeal(cat,name){ return mealByKey[cat+"|"+name]; }
+
+/* efektivní ingredience (s náhradou) */
+function effIng(m){
+  if(!m.alt) return m.ing;
+  const opt = app.subs[mkey(m)]||0;
+  const ing = m.ing.map(x=>x.slice());
+  ing[m.alt.i] = m.alt.opts[opt].slice();
+  return ing;
+}
+
+/* formátování množství */
+function czNum(n){ return (Math.round(n*100)/100).toString().replace(".",","); }
+function fmtAmt(amt,unit){
+  const n = Math.round(amt*100)/100;
+  if(unit==="g"  && n>=1000) return czNum(n/1000)+" kg";
+  if(unit==="ml" && n>=1000) return czNum(n/1000)+" l";
+  return czNum(n)+" "+unit;
+}
+function packHint(name,unit,amt){
+  const p = PACKS[name+"|"+unit];
+  if(!p) return "";
+  const cnt = Math.ceil(amt/p.size);
+  return cnt>=1 ? " · kup "+cnt+"× "+czNum(p.size/(p.u==="l"?1000:1))+" "+p.u : "";
+}
+
+/* ============================================================================
+   AGREGACE
+   ========================================================================== */
+function computeAgg(){
+  const portions = {};
+  for(const k in app.quick){ if(k.startsWith("fav:")) continue; if(app.quick[k]>0) portions[k]=(portions[k]||0)+app.quick[k]; }
+  app.plan.forEach(day=>day.forEach((name,ci)=>{ if(name){ const key=CATS[ci]+"|"+name; portions[key]=(portions[key]||0)+1; }}));
+
+  const agg={}, notes=[]; let mealsCount=0, totalKcal=0;
+  for(const key in portions){
+    const m = mealByKey[key]; if(!m) continue;
+    const q = portions[key]; mealsCount+=q; totalKcal+=m.kcal*q;
+    effIng(m).forEach(([name,amt,unit,dept])=>{
+      const ik=name+"|"+unit;
+      (agg[ik]=agg[ik]||{name,unit,dept,amt:0}).amt+=amt*q;
+    });
+    if(m.notes&&m.notes.length) notes.push({meal:m.name,cat:m.cat,qty:q,items:m.notes});
+  }
+  app.favs.forEach(name=>{ const q=app.quick["fav:"+name]||0; if(q>0){
+    const ik=name+"|ks"; (agg[ik]=agg[ik]||{name,unit:"ks",dept:"oblibene",amt:0}).amt+=q; }});
+  return {agg,notes,mealsCount,totalKcal};
+}
+
+/* ============================================================================
+   RENDER – RYCHLÝ VÝBĚR
+   ========================================================================== */
+function renderQuick(){
+  const col = document.getElementById("quick-view");
+  col.innerHTML="";
+  CATS.forEach(cat=>{
+    const cvar="var(--c-"+CAT_VARCLASS[cat]+")";
+    const wrap=document.createElement("div"); wrap.className="cat";
+    const sel = mealsByCat[cat].filter(m=>app.quick[mkey(m)]>0).length;
+    wrap.innerHTML=`<div class="cat-head"><span class="dot" style="background:${cvar}"></span>
+      ${cat}<span class="cnt">${sel} vybráno</span></div>`;
+    const grid=document.createElement("div"); grid.className="meals";
+    mealsByCat[cat].forEach(m=>{
+      const key=mkey(m); const qty=app.quick[key]||0;
+      const card=document.createElement("div");
+      card.className="meal"+(qty>0?" on":""); card.style.setProperty("--mc",cvar);
+      const ingTxt=effIng(m).map(g=>g[0]+" "+fmtAmt(g[1],g[2])).join(", ");
+      const noteTxt=(m.notes&&m.notes.length)?`<div class="notes-line">+ ${m.notes.join(", ")}</div>`:"";
+      let subTxt="";
+      if(m.alt){
+        const cur=app.subs[key]||0;
+        subTxt=`<div class="sub-row">🔁 <select data-sub>`+
+          m.alt.opts.map((o,i)=>`<option value="${i}" ${i===cur?"selected":""}>${o[0]}</option>`).join("")+
+          `</select></div>`;
+      }
+      card.innerHTML=`
+        <div class="meal-top">
+          <div class="cb">${qty>0?"✓":""}</div>
+          <div class="nm">${m.name}${m.sub?`<small>${m.sub}</small>`:""}</div>
+        </div>
+        <div class="ings">${ingTxt}</div>
+        ${noteTxt}${subTxt}
+        <div class="macros">
+          <span class="mac"><b>${m.kcal}</b> kcal</span><span class="mac">B <b>${m.p}</b></span>
+          <span class="mac">S <b>${m.c}</b></span><span class="mac">T <b>${m.f}</b></span>
+        </div>
+        <div class="stepper" data-step>
+          <button data-act="dec">−</button><span class="q">×${qty||0}</span><button data-act="inc">＋</button>
+        </div>`;
+      card.addEventListener("click",(e)=>{
+        if(e.target.closest("[data-step]")||e.target.closest("[data-sub]")) return;
+        setQuick(key, qty>0?0:1);
+      });
+      card.querySelector('[data-act="inc"]').addEventListener("click",()=>setQuick(key,(app.quick[key]||0)+1));
+      card.querySelector('[data-act="dec"]').addEventListener("click",()=>setQuick(key,Math.max(0,(app.quick[key]||0)-1)));
+      if(m.alt) card.querySelector("[data-sub]").addEventListener("change",e=>{
+        app.subs[key]=+e.target.value; save(); renderQuick(); renderShop();
+      });
+      grid.appendChild(card);
+    });
+    wrap.appendChild(grid); col.appendChild(wrap);
+  });
+  renderFavorites(col);
+}
+
+function setQuick(key,q){ if(q<=0) delete app.quick[key]; else app.quick[key]=q; save(); renderQuick(); renderShop(); }
+
+function renderFavorites(col){
+  const fvar="var(--c-fav)";
+  const wrap=document.createElement("div"); wrap.className="cat";
+  const sel=app.favs.filter(n=>app.quick["fav:"+n]>0).length;
+  wrap.innerHTML=`<div class="cat-head"><span class="dot" style="background:${fvar}"></span>
+    Oblíbené / navíc<span class="cnt">${sel} vybráno</span></div>`;
+  const grid=document.createElement("div"); grid.className="meals";
+  app.favs.forEach(name=>{
+    const key="fav:"+name; const qty=app.quick[key]||0;
+    const card=document.createElement("div");
+    card.className="meal fav"+(qty>0?" on":""); card.style.setProperty("--mc",fvar);
+    card.innerHTML=`
+      <div class="meal-top"><div class="cb">${qty>0?"✓":""}</div>
+        <div class="nm">${name}</div><button class="favx" title="Odebrat">×</button></div>
+      <div class="stepper" data-step>
+        <button data-act="dec">−</button><span class="q">×${qty||0}</span><button data-act="inc">＋</button></div>`;
+    card.addEventListener("click",(e)=>{
+      if(e.target.closest("[data-step]")||e.target.closest(".favx")) return;
+      setQuick(key, qty>0?0:1);
+    });
+    card.querySelector('[data-act="inc"]').addEventListener("click",()=>setQuick(key,(app.quick[key]||0)+1));
+    card.querySelector('[data-act="dec"]').addEventListener("click",()=>setQuick(key,Math.max(0,(app.quick[key]||0)-1)));
+    card.querySelector(".favx").addEventListener("click",()=>removeFav(name));
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+  const form=document.createElement("form"); form.className="fav-add";
+  form.innerHTML=`<input type="text" id="fav-input" placeholder="Přidat oblíbenou věc…" autocomplete="off">
+    <button type="submit" class="btn primary">＋ Přidat</button>`;
+  form.addEventListener("submit",(e)=>{ e.preventDefault();
+    const inp=form.querySelector("#fav-input"); addFav(inp.value); inp.value=""; });
+  wrap.appendChild(form); col.appendChild(wrap);
+}
+function addFav(name){
+  name=(name||"").trim(); if(!name) return;
+  const ex=app.favs.find(f=>f.toLowerCase()===name.toLowerCase());
+  if(ex){ setQuick("fav:"+ex,1); return; }
+  app.favs.push(name); save(); setQuick("fav:"+name,1);
+}
+function removeFav(name){
+  app.favs=app.favs.filter(f=>f!==name); delete app.quick["fav:"+name];
+  save(); renderQuick(); renderShop();
+}
+
+/* ============================================================================
+   RENDER – TÝDENNÍ PLÁN
+   ========================================================================== */
+function renderPlan(){
+  const col=document.getElementById("plan-view");
+  col.innerHTML=`<div class="plan-tools">
+    <button class="btn primary" id="roll-week">🎲 Náhodný týden</button>
+    <button class="btn" id="clear-plan">Vymazat plán</button>
+  </div>`;
+  app.plan.forEach((day,di)=>{
+    const dk=day.reduce((s,name,ci)=>s+(name?getMeal(CATS[ci],name).kcal:0),0);
+    const filled=day.filter(x=>x).length;
+    const cls = filled===0?"":(Math.abs(dk-KCAL_TARGET)<=150?"ok":"off");
+    const card=document.createElement("div"); card.className="day";
+    card.innerHTML=`<div class="day-h"><span class="dname">${DNI[di]}</span>
+      <span class="dk ${cls}"><b>${dk}</b> / ${KCAL_TARGET} kcal</span>
+      <button class="roll" title="Náhodně doplnit den" data-roll="${di}">🎲</button></div>`;
+    CATS.forEach((cat,ci)=>{
+      const cvar="var(--c-"+CAT_VARCLASS[cat]+")";
+      const slot=document.createElement("div"); slot.className="slot";
+      const opts=`<option value="">— ${cat} —</option>`+
+        mealsByCat[cat].map(m=>`<option value="${m.name}" ${day[ci]===m.name?"selected":""}>${m.name} (${m.kcal})</option>`).join("");
+      slot.innerHTML=`<span class="sdot" style="background:${cvar}"></span><select data-day="${di}" data-cat="${ci}">${opts}</select>`;
+      card.appendChild(slot);
+    });
+    col.appendChild(card);
+  });
+  col.querySelectorAll("select[data-day]").forEach(s=>{
+    s.addEventListener("change",e=>{
+      app.plan[+s.dataset.day][+s.dataset.cat]=e.target.value; save(); renderPlan(); renderShop();
+    });
+  });
+  col.querySelectorAll("[data-roll]").forEach(b=>b.addEventListener("click",()=>rollDay(+b.dataset.roll)));
+  col.querySelector("#roll-week").addEventListener("click",()=>{ for(let i=0;i<7;i++) rollDay(i,true); save(); renderPlan(); renderShop(); });
+  col.querySelector("#clear-plan").addEventListener("click",()=>{
+    if(!confirm("Vymazat celý týdenní plán?")) return;
+    app.plan=Array.from({length:7},()=>["","","",""]); save(); renderPlan(); renderShop();
+  });
+}
+function rollDay(di,quiet){
+  let best=null,bestDiff=1e9;
+  for(let t=0;t<300;t++){
+    const pick=CATS.map(c=>mealsByCat[c][Math.floor(Math.random()*mealsByCat[c].length)]);
+    const sum=pick.reduce((s,m)=>s+m.kcal,0);
+    const d=Math.abs(sum-KCAL_TARGET);
+    if(d<bestDiff){bestDiff=d;best=pick;}
+    if(d<=80) break;
+  }
+  app.plan[di]=best.map(m=>m.name);
+  if(!quiet){ save(); renderPlan(); renderShop(); }
+}
+
+/* ============================================================================
+   RENDER – NÁKUPNÍ SEZNAM
+   ========================================================================== */
+function renderShop(){
+  const {agg,notes,mealsCount,totalKcal}=computeAgg();
+  document.getElementById("st-meals").textContent=mealsCount;
+  document.getElementById("st-items").textContent=Object.keys(agg).filter(k=>!app.pantry[k]).length;
+  document.getElementById("st-kcal").textContent=totalKcal.toLocaleString("cs-CZ");
+
+  const list=document.getElementById("shop-list");
+  const sub=document.getElementById("shop-sub");
+  const keys=Object.keys(agg);
+  if(keys.length===0){
+    list.innerHTML=`<div class="empty">Zatím nic nevybráno.<br>Vyber jídla vlevo 👈</div>`;
+    document.getElementById("prog").style.width="0%";
+    sub.textContent="Vyber jídla a nastav počet porcí.";
+    renderPantry({}); renderNotes([]); return;
+  }
+  // odděl spíž
+  const buy={}, have={};
+  keys.forEach(k=>{ (app.pantry[k]?have:buy)[k]=agg[k]; });
+  Object.keys(app.pantry).forEach(k=>{ if(!agg[k]) delete app.pantry[k]; });
+
+  const buyKeys=Object.keys(buy);
+  sub.textContent=(mealsCount?mealsCount+" porcí · ":"")+buyKeys.length+" položek k nákupu";
+
+  const byDept={}; buyKeys.forEach(k=>{ const it=buy[k]; (byDept[it.dept]=byDept[it.dept]||[]).push({k,...it}); });
+  const order=Object.keys(DEPTS).sort((a,b)=>DEPTS[a].order-DEPTS[b].order);
+  let done=0,total=0,html="";
+  order.forEach(d=>{
+    if(!byDept[d]) return;
+    const arr=byDept[d].sort((a,b)=>a.name.localeCompare(b.name,"cs"));
+    html+=`<div class="dept"><div class="dept-h"><span class="ic">${DEPTS[d].ic}</span>${DEPTS[d].label}</div>`;
+    arr.forEach(it=>{
+      const isDone=!!app.bought[it.k]; total++; if(isDone) done++;
+      html+=`<div class="item${isDone?" done":""}" data-k="${encodeURIComponent(it.k)}">
+        <span class="box" data-act="buy">${isDone?"✓":""}</span>
+        <span class="lbl" data-act="buy">${it.name}</span>
+        <span class="amt">${fmtAmt(it.amt,it.unit)}${packHint(it.name,it.unit,it.amt)}</span>
+        <button class="home" data-act="pantry" title="Mám doma">🏠</button></div>`;
+    });
+    html+=`</div>`;
+  });
+  list.innerHTML=html;
+  list.querySelectorAll(".item").forEach(el=>{
+    const k=decodeURIComponent(el.dataset.k);
+    el.querySelectorAll('[data-act="buy"]').forEach(x=>x.addEventListener("click",()=>{
+      if(app.bought[k]) delete app.bought[k]; else app.bought[k]=true; save(); renderShop();
+    }));
+    el.querySelector('[data-act="pantry"]').addEventListener("click",()=>{ app.pantry[k]=true; save(); renderShop(); });
+  });
+  document.getElementById("prog").style.width=total?Math.round(done/total*100)+"%":"0%";
+  renderPantry(have); renderNotes(notes);
+}
+
+function renderPantry(have){
+  const out=document.getElementById("pantry-out");
+  const ks=Object.keys(have);
+  if(!ks.length){ out.innerHTML=""; return; }
+  let html=`<div class="pantry-box"><div class="ph">🏠 Mám doma (${ks.length}) – nekupuju</div>`;
+  ks.sort((a,b)=>have[a].name.localeCompare(have[b].name,"cs")).forEach(k=>{
+    const it=have[k];
+    html+=`<div class="item" data-k="${encodeURIComponent(k)}">
+      <span class="lbl">${it.name}</span><span class="amt">${fmtAmt(it.amt,it.unit)}</span>
+      <button class="home" data-act="back" title="Vrátit do nákupu">↩</button></div>`;
+  });
+  html+=`</div>`; out.innerHTML=html;
+  out.querySelectorAll('[data-act="back"]').forEach(b=>b.addEventListener("click",e=>{
+    const k=decodeURIComponent(e.target.closest(".item").dataset.k); delete app.pantry[k]; save(); renderShop();
+  }));
+}
+
+function renderNotes(notes){
+  const out=document.getElementById("notes-out");
+  if(!notes.length){ out.innerHTML=""; return; }
+  let html=`<div class="notes-box"><div class="nh">📝 Nezapomeň (dle výběru)</div>`;
+  notes.forEach(n=>{ html+=`<div class="nrow"><b>${n.meal}</b> ${n.qty>1?"×"+n.qty:""}
+    <span style="color:var(--muted)">(${n.cat})</span>: ${n.items.join(" · ")}</div>`; });
+  html+=`</div>`; out.innerHTML=html;
+}
+
+/* ============================================================================
+   EXPORT  (Kopírovat / Sdílet / PDF)
+   ========================================================================== */
+function buildText(){
+  const {agg,notes,mealsCount}=computeAgg();
+  const buyKeys=Object.keys(agg).filter(k=>!app.pantry[k]);
+  if(!buyKeys.length) return "Nákupní seznam je prázdný.";
+  const byDept={}; buyKeys.forEach(k=>{ const it=agg[k]; (byDept[it.dept]=byDept[it.dept]||[]).push(it); });
+  const order=Object.keys(DEPTS).sort((a,b)=>DEPTS[a].order-DEPTS[b].order);
+  let out=`🛒 NÁKUPNÍ SEZNAM\n(${mealsCount} porcí · ${buyKeys.length} položek)\n`;
+  order.forEach(d=>{ if(!byDept[d]) return;
+    out+=`\n${DEPTS[d].ic} ${DEPTS[d].label.toUpperCase()}\n`;
+    byDept[d].sort((a,b)=>a.name.localeCompare(b.name,"cs")).forEach(it=>{
+      out+=`  ☐ ${it.name} — ${fmtAmt(it.amt,it.unit)}${packHint(it.name,it.unit,it.amt)}\n`; });
+  });
+  if(notes.length){ out+=`\n📝 NEZAPOMEŇ (dle výběru)\n`;
+    notes.forEach(n=>{ out+=`  • ${n.meal}${n.qty>1?" ×"+n.qty:""}: ${n.items.join(", ")}\n`; }); }
+  return out;
+}
+async function copyList(){
+  const t=buildText();
+  try{ await navigator.clipboard.writeText(t); toast("Zkopírováno do schránky ✓"); }
+  catch(e){ prompt("Zkopíruj ručně:", t); }
+}
+async function shareList(){
+  const t=buildText();
+  if(navigator.share){ try{ await navigator.share({title:"Nákupní seznam", text:t}); }catch(e){} }
+  else copyList();
+}
+function toast(msg){
+  let el=document.getElementById("toast");
+  if(!el){ el=document.createElement("div"); el.id="toast";
+    el.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#06210f;padding:10px 18px;border-radius:12px;font-weight:700;font-size:14px;z-index:99;box-shadow:0 6px 24px rgba(0,0,0,.3)";
+    document.body.appendChild(el); }
+  el.textContent=msg; el.style.opacity="1";
+  clearTimeout(el._t); el._t=setTimeout(()=>el.style.opacity="0",1600);
+}
+
+/* ============================================================================
+   TÉMA, TABY, RESET, INIT
+   ========================================================================== */
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme", app.theme);
+  document.getElementById("theme-btn").textContent = app.theme==="light"?"☀️":"🌙";
+  document.getElementById("meta-theme").content = app.theme==="light"?"#eef1f7":"#0f1115";
+}
+function applyTab(){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===app.tab));
+  document.getElementById("quick-view").classList.toggle("hidden",app.tab!=="quick");
+  document.getElementById("plan-view").classList.toggle("hidden",app.tab!=="plan");
+}
+
+document.getElementById("theme-btn").addEventListener("click",()=>{ app.theme=app.theme==="light"?"dark":"light"; save(); applyTheme(); });
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{ app.tab=t.dataset.tab; save(); applyTab(); }));
+document.getElementById("ex-copy").addEventListener("click",copyList);
+document.getElementById("ex-share").addEventListener("click",shareList);
+document.getElementById("ex-pdf").addEventListener("click",()=>window.print());
+document.getElementById("reset").addEventListener("click",()=>{
+  if(!confirm("Vymazat výběr, plán, spíž i odškrtané položky? (oblíbené a téma zůstanou)")) return;
+  app.quick={}; app.plan=Array.from({length:7},()=>["","","",""]); app.subs={}; app.pantry={}; app.bought={};
+  save(); renderAll();
+});
+
+function renderAll(){ renderQuick(); renderPlan(); renderShop(); }
+applyTheme(); applyTab(); renderAll();
+
+/* offline režim – uloží appku do telefonu, funguje bez internetu (i v obchodě) */
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
